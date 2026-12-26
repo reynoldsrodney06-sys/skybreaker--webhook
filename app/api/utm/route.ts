@@ -13,7 +13,23 @@ export async function GET(req: NextRequest) {
     utm_content: (sp.get("utm_content") || "").trim().toLowerCase(),
     utm_term: (sp.get("utm_term") || "").trim().toLowerCase(),
     target: (sp.get("target") || "").trim(),
+    source_host: "vercel",
   };
+
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (supabaseUrl && serviceKey) {
+    await fetch(`${supabaseUrl.replace(/\/+$/, "")}/rest/v1/utm_hits`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify(payload),
+    }).catch(() => {});
+  }
 
   const ingestUrl = process.env.UTM_INGEST_URL;
   if (ingestUrl) {
